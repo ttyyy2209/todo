@@ -1,0 +1,87 @@
+POST http://localhost:8080/todos
+Content-Type: application/json
+
+{
+
+  "title": "测试新增 Todo",
+  "completed": false
+}
+
+###
+POST http://localhost:8080/todos
+Content-Type: application/json
+
+{
+"title": "",
+ "completed": true
+}
+
+
+###
+
+GET http://localhost:8080/todos/1
+
+###
+
+GET http://localhost:8080/todos/999
+
+###
+
+GET http://localhost:8080/todos?completed=false
+
+###
+
+DELETE http://localhost:8080/todos/2
+
+###
+
+PUT http://localhost:8080/todos/3/complete
+
+###
+
+###
+
+PUT http://localhost:8080/todos/999/complete
+
+###
+
+PUT http://localhost:8080/todos/3
+Content-Type: application/json
+
+{
+"title": " 连接 vue 前端页面 "
+}
+###
+
+PUT http://localhost:8080/todos/3
+Content-Type: application/json
+
+{
+  "title": "  "
+}
+
+###
+
+PUT http://localhost:8080/todos/999
+Content-Type: application/json
+
+{
+  "title": "不存在的任务"
+}
+
+###
+
+PUT http://localhost:8080/todos/1/completed
+Content-Type: application/json
+
+{
+"completed": false
+}
+
+###
+
+GET http://localhost:8080/todos/stats
+
+
+
+
