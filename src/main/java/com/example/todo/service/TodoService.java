@@ -1,8 +1,13 @@
 package com.example.todo.service;
 
+import com.example.todo.dto.CreateTodoRequest;
+import com.example.todo.dto.ErrorResponse;
+import com.example.todo.dto.UpdateTodoCompletedRequest;
+import com.example.todo.dto.UpdateTodoTitleRequest;
 import com.example.todo.model.Todo;
 import com.example.todo.model.TodoStats;
 import com.example.todo.repository.TodoRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import java.util.ArrayList;
@@ -30,44 +35,47 @@ public class TodoService {
         return newTodos;
     }
 
-    public ResponseEntity<Todo> getTodobyId(Long id) {
+    public ResponseEntity<?> getTodobyId(Long id) {
         Todo todo = todoRepository.findById(id) ;
-        if(todo == null) return ResponseEntity.notFound().build();
+        if(todo == null) return ResponseEntity.status(404).body(new ErrorResponse("Todo not found"));
         else return ResponseEntity.ok(todo) ;
     }
 
-    public ResponseEntity<Todo> createTodo(Todo todo){
-        if (todo == null || isTitleInvalid(todo.getTitle())) {
-            return ResponseEntity.badRequest().build();
+    public ResponseEntity<?> createTodo(CreateTodoRequest request){
+        // service 负责校验 request；
+        if (request == null || isTitleInvalid(request.getTitle())) {
+            return ResponseEntity.badRequest().body(new ErrorResponse("Title is required"));
         }
-        Todo newTodo = todoRepository.save(todo) ;
+        // sercive 校验成功后创建 todo；
+        Todo todoToSave = new Todo(null, request.getTitle(), request.getCompleted());
+        Todo newTodo = todoRepository.save(todoToSave) ;
         return ResponseEntity.ok(newTodo) ;
     }
 
-    public ResponseEntity<Void> deleteTodo(Long id){
+    public ResponseEntity<?> deleteTodo(Long id){
         boolean deleted = todoRepository.deleteById(id);
         if(deleted) return ResponseEntity.ok().build();
-        else return ResponseEntity.notFound().build();
+        else return ResponseEntity.status(404).body(new ErrorResponse("Todo not found"));
     }
 
-    public ResponseEntity<Todo> completedTodo(Long id){
+    public ResponseEntity<?> completedTodo(Long id){
         Todo todo = todoRepository.findById(id);
 
         if (todo == null) {
-            return ResponseEntity.notFound().build();
+            return ResponseEntity.status(404).body(new ErrorResponse("Todo not found"));
         }
 
         todo.setCompleted(true);
         return ResponseEntity.ok(todo);
     }
 
-    public ResponseEntity<Todo> titleTodo(Long id, Todo todo){
-        if(todo == null || isTitleInvalid(todo.getTitle())){
-            return ResponseEntity.badRequest().build();
+    public ResponseEntity<?> titleTodo(Long id, UpdateTodoTitleRequest request){
+        if(request == null || isTitleInvalid(request.getTitle())){
+            return ResponseEntity.badRequest().body(new ErrorResponse("Title is required"));
         }
         Todo existingTodo = todoRepository.findById(id);
-        if(existingTodo == null) return ResponseEntity.notFound().build();
-        existingTodo.setTitle(todo.getTitle());
+        if(existingTodo == null) return ResponseEntity.status(404).body(new ErrorResponse("Todo not found"));
+        existingTodo.setTitle(request.getTitle());
         return ResponseEntity.ok(existingTodo);
 
     }
@@ -79,18 +87,19 @@ public class TodoService {
         return false;
     }
 
-    public ResponseEntity<Todo> updateCompleted(Long id,Todo todo){
-        if(todo == null || todo.getCompleted() == null){
-            return ResponseEntity.badRequest().build();
+    // 更新一条 todo 的状态
+    public ResponseEntity<?> updateCompleted(Long id, UpdateTodoCompletedRequest request){
+        if(request == null || request.getCompleted() == null){
+            return ResponseEntity.badRequest().body(new ErrorResponse("Completed is required"));
         }
-        boolean status = todo.getCompleted();
+        boolean status = request.getCompleted();
         for(Todo item : todoRepository.findAll()){
             if(item.getId().equals(id)){
                 item.setCompleted(status);
                 return ResponseEntity.ok(item);
             }
         }
-        return ResponseEntity.notFound().build();
+        return ResponseEntity.status(404).body(new ErrorResponse("Todo not found"));
     }
 
     public TodoStats getTodoStats(){
@@ -108,4 +117,11 @@ public class TodoService {
         TodoStats stats = new TodoStats(total,completed,active);
         return stats;
     }
+
+    public ResponseEntity<Void> deleteCompletedTodo(){
+        todoRepository.deleteCompleted();
+        return ResponseEntity.ok().build();
+    }
+
+
 }
